@@ -1,0 +1,122 @@
+name: Installateur Windows MadaGestion
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["desktop-v*"]     # un tag comme desktop-v1.0.0 publie aussi une Release GitHub
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Compiler l'installateur Windows
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      contents: write        # nécessaire seulement pour créer la Release sur un tag
+
+    defaults:
+      run:
+        working-directory: desktop
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installer Gradle 8.14.3 (avec cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      # jpackage a besoin de WiX Toolset 3 pour fabriquer les installateurs .exe et .msi
+      - name: Préparer WiX Toolset
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            $wix = Get-ChildItem "C:\Program Files (x86)" -Filter "WiX Toolset*" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $wix) {
+              choco install wixtoolset --no-progress -y
+              $wix = Get-ChildItem "C:\Program Files (x86)" -Filter "WiX Toolset*" -Directory | Select-Object -First 1
+            }
+            "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Lancer les tests (règles métier + base de données)
+        run: gradle test --stacktrace
+
+      - name: Fabriquer l'installateur (.exe, .msi) et la version portable
+        run: gradle packageExe packageMsi createDistributable --stacktrace
+
+      - name: Rassembler les fichiers
+        id: files
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path build.gradle.kts -Pattern 'val appVersion = "([^"]+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem build/compose/binaries/main/exe/*.exe | ForEach-Object { Copy-Item $_.FullName "dist/MadaGestion-Installateur-$version.exe" }
+          Get-ChildItem build/compose/binaries/main/msi/*.msi | ForEach-Object { Copy-Item $_.FullName "dist/MadaGestion-Installateur-$version.msi" }
+          Compress-Archive -Path build/compose/binaries/main/app/MadaGestion -DestinationPath "dist/MadaGestion-Portable-$version.zip"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Publier l'installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: MadaGestion-Windows-${{ steps.files.outputs.version }}
+          path: desktop/dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publier les schémas Room (à garder dans le dépôt pour les migrations)
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas-desktop
+          path: desktop/schemas/**
+          if-no-files-found: ignore
+
+      # Lance la version portable quelques secondes : détecte un plantage au démarrage du logiciel empaqueté.
+      - name: Test de démarrage de l'application empaquetée
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = "build/compose/binaries/main/app/MadaGestion/MadaGestion.exe"
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          $db = Join-Path $env:APPDATA "MadaGestion\madagestion.db"
+          $running = -not $p.HasExited
+          $dbOk = Test-Path $db
+          if ($running) { Stop-Process -Id $p.Id -Force }
+          "Application lancée et toujours ouverte après 20 s : $running"
+          "Base de données créée : $dbOk"
+          if (-not ($running -and $dbOk)) { throw "Le logiciel empaqueté ne démarre pas correctement." }
+
+      - name: Créer la Release GitHub (sur tag desktop-v*)
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: desktop/dist/*
+
+      - name: Publier les rapports en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-erreurs-desktop
+          path: |
+            desktop/build/reports/**
+            desktop/build/test-results/**
+          if-no-files-found: ignore
