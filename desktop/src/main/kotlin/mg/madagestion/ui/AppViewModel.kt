@@ -76,6 +76,9 @@ class AppViewModel(val db: AppDatabase) {
     /** Messages (succès ou erreur) affichés dans la barre d'information. */
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
 
+    /** Affiche un message dans la barre d'information (affichage seulement). */
+    fun toast(text: String) { messages.tryEmit(text) }
+
     /** Pile de navigation. */
     val nav = Navigator()
 
@@ -107,7 +110,11 @@ class AppViewModel(val db: AppDatabase) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                mg.madagestion.data.StartupLog.write("Initialisation impossible", e)
                 messages.emit("Initialisation impossible : ${e.message}")
+            } catch (e: Error) {
+                mg.madagestion.data.StartupLog.write("Initialisation impossible (erreur grave)", e)
+                messages.emit("Initialisation impossible : ${e.javaClass.simpleName} ${e.message ?: ""}")
             }
         }
     }

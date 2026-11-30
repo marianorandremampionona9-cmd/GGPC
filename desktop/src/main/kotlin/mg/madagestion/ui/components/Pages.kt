@@ -108,7 +108,7 @@ fun FormPage(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // Les formulaires restent lisibles : largeur limitée, centrés, sur grand écran.
             Column(
-                Modifier.align(Alignment.TopCenter).widthIn(max = 1100.dp).fillMaxWidth().fillMaxHeight()
+                Modifier.align(Alignment.TopCenter).widthIn(max = 1400.dp).fillMaxWidth().fillMaxHeight()
                     .verticalScroll(scroll)
                     .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

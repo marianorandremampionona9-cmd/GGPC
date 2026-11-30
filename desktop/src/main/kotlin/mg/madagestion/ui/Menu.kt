@@ -74,6 +74,26 @@ object Menu {
         return items.firstOrNull { same(it.root, top) }
     }
 
+    /**
+     * Ctrl+N : crée un nouvel élément selon l'écran affiché (facture, achat, règlement, article, tiers, écriture).
+     * Avec [alternate] (Ctrl+Maj+N) : un décaissement sur l'écran des règlements. Renvoie false si rien à créer ici.
+     */
+    fun create(nav: Navigator, alternate: Boolean = false): Boolean {
+        val screen = nav.current
+        val target: Screen = when (screen) {
+            is Screen.Factures -> Screen.FactureEdit(null, if (screen.sale) mg.madagestion.data.model.InvoiceKind.SALE else mg.madagestion.data.model.InvoiceKind.PURCHASE)
+            Screen.Reglements -> Screen.ReglementNew(
+                if (alternate) mg.madagestion.data.model.PaymentDirection.DISBURSEMENT else mg.madagestion.data.model.PaymentDirection.RECEIPT
+            )
+            Screen.Stocks -> Screen.ArticleEdit(null)
+            is Screen.Tiers -> Screen.TiersEdit(null, screen.type)
+            Screen.Compta -> Screen.EcritureEdit(null)
+            else -> return false
+        }
+        nav.push(target)
+        return true
+    }
+
     /** Ouvre un volet : on repart de l'Accueil, le bouton Retour y ramène. */
     fun go(nav: Navigator, item: MenuItem) {
         if (nav.stack.size == 1 && nav.current == item.root) return

@@ -4,13 +4,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     kotlin("jvm") version "2.1.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
-    id("org.jetbrains.compose") version "1.8.2"
+    id("org.jetbrains.compose") version "1.9.0"
     id("com.google.devtools.ksp") version "2.1.21-2.0.2"
 }
 
 // Version du logiciel de bureau. Windows exige un premier chiffre >= 1 pour un installateur.
 // Garder la même valeur dans AppInfo.kt.
-val appVersion = "1.7.0"
+val appVersion = "1.9.0"
 
 group = "mg.madagestion"
 version = appVersion
@@ -43,6 +43,24 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+// Identifiant de mesure Google Analytics (public) et clé d'API (secret GitHub GA_API_SECRET) : écrits dans une ressource à la fabrication.
+// Sans clé (compilation locale), les statistiques sont simplement désactivées.
+val generatedAnalytics = layout.buildDirectory.dir("generated/analytics")
+val generateAnalyticsConfig by tasks.registering {
+    val secret = providers.environmentVariable("GA_API_SECRET").orElse("")
+    inputs.property("secret", secret)
+    outputs.dir(generatedAnalytics)
+    doLast {
+        val dir = generatedAnalytics.get().asFile
+        dir.mkdirs()
+        File(dir, "analytics.properties").writeText("measurementId=G-BSX4FXY8BF\napiSecret=${secret.get()}\n")
+    }
+}
+tasks.named<ProcessResources>("processResources") {
+    dependsOn(generateAnalyticsConfig)
+    from(generatedAnalytics)
+}
+
 compose.desktop {
     application {
         mainClass = "mg.madagestion.MainKt"
@@ -54,7 +72,8 @@ compose.desktop {
             packageVersion = appVersion
             description = "MadaGestion : gestion et comptabilité pour PME malgaches"
             vendor = "MadaGestion"
-            modules("java.sql", "jdk.unsupported")
+            // Tous les modules Java : évite qu'un module manquant dans le logiciel empaqueté empêche l'ouverture de la base.
+            includeAllModules = true
 
             windows {
                 iconFile.set(project.file("icons/app.ico"))

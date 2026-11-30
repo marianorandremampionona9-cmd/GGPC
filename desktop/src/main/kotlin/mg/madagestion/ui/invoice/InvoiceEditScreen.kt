@@ -204,27 +204,28 @@ fun InvoiceEditScreen(vm: AppViewModel, invoiceId: String?, kind: InvoiceKind) {
         title = (if (invoiceId == null) "Nouveau : " else "Modifier : ") + kind.label(),
         onBack = { vm.nav.pop() }
     ) {
-        DropdownField(
-            label = if (sale) "Client" else "Fournisseur",
-            options = parties
-                .filter { (it.active || it.id == thirdPartyId) && it.type == (if (sale) ThirdPartyType.CUSTOMER else ThirdPartyType.SUPPLIER) }
-                .map { it.id to it.name },
-            selected = thirdPartyId,
-            onSelect = { thirdPartyId = it },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Sur grand écran : client, dates et référence sur une seule ligne
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+            DropdownField(
+                label = if (sale) "Client" else "Fournisseur",
+                options = parties
+                    .filter { (it.active || it.id == thirdPartyId) && it.type == (if (sale) ThirdPartyType.CUSTOMER else ThirdPartyType.SUPPLIER) }
+                    .map { it.id to it.name },
+                selected = thirdPartyId,
+                onSelect = { thirdPartyId = it },
+                modifier = Modifier.weight(2.2f)
+            )
             DateField("Date", date, { d ->
                 date = d
                 if (dueDate.isBefore(d)) dueDate = d
             }, Modifier.weight(1f))
             if (!kind.isCredit()) DateField("Échéance", dueDate, { dueDate = it }, Modifier.weight(1f))
+            OutlinedTextField(
+                value = reference, onValueChange = { reference = it },
+                label = { Text(if (sale) "Référence" else "N° fournisseur") },
+                singleLine = true, modifier = Modifier.weight(1.4f)
+            )
         }
-        OutlinedTextField(
-            value = reference, onValueChange = { reference = it },
-            label = { Text(if (sale) "Référence (bon de commande…)" else "N° de la facture du fournisseur") },
-            singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
 
         SectionTitle("Lignes")
         lines.forEachIndexed { index, line ->

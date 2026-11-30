@@ -72,6 +72,11 @@ fun AccountingScreen(vm: AppViewModel) {
         } ?: emptyMap()
     }
 
+    if (tab == 0) {
+        EntriesPane(vm, entries, journals, totals, tab) { tab = it }
+        return
+    }
+
     ListPage(
         title = "Comptabilité",
         onBack = if (vm.nav.atRoot) null else ({ vm.nav.pop() }),

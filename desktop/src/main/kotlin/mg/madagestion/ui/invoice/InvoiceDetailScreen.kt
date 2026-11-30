@@ -176,6 +176,12 @@ fun InvoiceDetailScreen(vm: AppViewModel, id: String) {
             if (canCredit) {
                 SecondaryButton("Créer un avoir", { confirm = "credit" }, Modifier.fillMaxWidth())
             }
+            SecondaryButton("Imprimer / Exporter en PDF", {
+                val html = invoiceHtml(vm.company.value, parties.firstOrNull { it.id == inv.thirdPartyId }, inv, lines) { pid ->
+                    products.firstOrNull { it.id == pid }?.name
+                }
+                mg.madagestion.ui.format.Printing.open("document-" + (inv.number ?: "brouillon"), html)?.let { vm.toast(it) }
+            }, Modifier.fillMaxWidth())
             inv.entryId?.let { eid ->
                 SecondaryButton("Voir l'écriture comptable", { vm.nav.push(Screen.EcritureDetail(eid)) }, Modifier.fillMaxWidth())
             }

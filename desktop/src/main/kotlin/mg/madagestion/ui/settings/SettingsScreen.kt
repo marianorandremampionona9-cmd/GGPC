@@ -163,6 +163,21 @@ fun SettingsScreen(vm: AppViewModel) {
             SecondaryButton("Automatique", { UiPrefs.auto() })
         }
 
+        if (mg.madagestion.data.Analytics.available) {
+            SectionTitle("Statistiques d'usage")
+            Text(
+                "Envoie anonymement l'ouverture du logiciel et sa version, pour améliorer MadaGestion. Aucune donnée de votre comptabilité n'est transmise.",
+                color = Muted, fontSize = 12.sp
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Switch(
+                    checked = mg.madagestion.data.Analytics.enabled,
+                    onCheckedChange = { mg.madagestion.data.Analytics.setEnabled(it) }
+                )
+                Text(if (mg.madagestion.data.Analytics.enabled) "  Activées" else "  Désactivées", color = Muted, fontSize = 13.sp)
+            }
+        }
+
         SectionTitle("Sauvegarde")
         Text(
             "Les données sont stockées uniquement sur cet ordinateur, dans le dossier ${AppDatabase.dataDir().absolutePath}. " +
