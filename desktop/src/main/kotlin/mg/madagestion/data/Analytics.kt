@@ -36,7 +36,7 @@ object Analytics {
         runCatching { file.outputStream().use { props.store(it, "MadaGestion : statistiques d'usage") } }
     }
 
-    fun setEnabled(value: Boolean) {
+    fun turn(value: Boolean) {
         enabled = value
         props.setProperty("enabled", value.toString())
         save()

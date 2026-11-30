@@ -172,7 +172,7 @@ fun SettingsScreen(vm: AppViewModel) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 androidx.compose.material3.Switch(
                     checked = mg.madagestion.data.Analytics.enabled,
-                    onCheckedChange = { mg.madagestion.data.Analytics.setEnabled(it) }
+                    onCheckedChange = { mg.madagestion.data.Analytics.turn(it) }
                 )
                 Text(if (mg.madagestion.data.Analytics.enabled) "  Activées" else "  Désactivées", color = Muted, fontSize = 13.sp)
             }
