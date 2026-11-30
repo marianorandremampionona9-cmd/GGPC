@@ -60,6 +60,8 @@ jobs:
         run: gradle test --stacktrace
 
       - name: Fabriquer l'installateur (.exe, .msi) et la version portable
+        env:
+          GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
         run: gradle packageExe packageMsi createDistributable --stacktrace
 
       - name: Rassembler les fichiers
@@ -95,14 +97,19 @@ jobs:
         shell: pwsh
         run: |
           $exe = "build/compose/binaries/main/app/MadaGestion/MadaGestion.exe"
+          $db = Join-Path $env:APPDATA "MadaGestion\madagestion.db"
+          # Un fichier vide évite l'écran de bienvenue du premier lancement : le logiciel ouvre et initialise la base.
+          New-Item -ItemType Directory -Force -Path (Split-Path $db) | Out-Null
+          New-Item -ItemType File -Force -Path $db | Out-Null
           $p = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 20
-          $db = Join-Path $env:APPDATA "MadaGestion\madagestion.db"
           $running = -not $p.HasExited
-          $dbOk = Test-Path $db
+          $dbOk = (Test-Path $db) -and ((Get-Item $db).Length -gt 0)
           if ($running) { Stop-Process -Id $p.Id -Force }
           "Application lancée et toujours ouverte après 20 s : $running"
           "Base de données créée : $dbOk"
+          $log = Join-Path $env:APPDATA "MadaGestion\startup.log"
+          if (Test-Path $log) { "--- startup.log ---"; Get-Content $log }
           if (-not ($running -and $dbOk)) { throw "Le logiciel empaqueté ne démarre pas correctement." }
 
       - name: Créer la Release GitHub (sur tag desktop-v*)
