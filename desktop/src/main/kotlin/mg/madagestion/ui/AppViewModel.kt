@@ -39,6 +39,9 @@ import mg.madagestion.data.model.Product
 import mg.madagestion.data.model.StockMovement
 import mg.madagestion.data.model.ThirdParty
 import mg.madagestion.domain.accounting.Accounting
+import mg.madagestion.domain.closing.ClosingService
+import mg.madagestion.domain.closing.RegularizationService
+import mg.madagestion.domain.stock.InventoryService
 import mg.madagestion.domain.accounting.Bootstrap
 import mg.madagestion.domain.accounting.MappingKey
 import mg.madagestion.domain.accounting.OpeningBalanceService
@@ -72,6 +75,9 @@ class AppViewModel(val db: AppDatabase) {
     val partyAccounts = PartyAccountService(db, accounting)
     val openingBalance = OpeningBalanceService(db, accounting, stock)
     val reports = Reports(db, accounting)
+    val inventory = InventoryService(db, accounting, stock)
+    val closing = ClosingService(db, accounting)
+    val regularization = RegularizationService(db, accounting)
     val financialWorkbook = FinancialWorkbook(db, reports, partyAccounts)
     val controls = Controls(db, accounting)
 
