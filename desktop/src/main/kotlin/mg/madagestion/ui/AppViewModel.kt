@@ -50,6 +50,8 @@ import mg.madagestion.domain.payment.PaymentService
 import mg.madagestion.domain.report.FinancialWorkbook
 import mg.madagestion.domain.report.Reports
 import mg.madagestion.domain.stock.StockService
+import mg.madagestion.domain.update.UpdateChecker
+import mg.madagestion.domain.update.UpdateInfo
 import mg.madagestion.ui.navigation.Navigator
 
 /**
@@ -78,6 +80,25 @@ class AppViewModel(val db: AppDatabase) {
 
     /** Affiche un message dans la barre d'information (affichage seulement). */
     fun toast(text: String) { messages.tryEmit(text) }
+
+    /** Version plus récente disponible sur GitHub, ou null. */
+    val updateInfo = kotlinx.coroutines.flow.MutableStateFlow<UpdateInfo?>(UpdateChecker.cached())
+
+    /** Vérifie les mises à jour : automatiquement au plus toutes les 12 h, ou à la demande ([manual]). */
+    fun checkForUpdate(manual: Boolean) {
+        if (!manual && !UpdateChecker.isDue()) return
+        viewModelScope.launch {
+            try {
+                val info = UpdateChecker.fetch()
+                updateInfo.value = info
+                if (manual) messages.emit(if (info == null) "Vous avez déjà la dernière version." else "Version ${info.version} disponible.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (manual) messages.emit("Impossible de vérifier les mises à jour. Vérifiez votre connexion Internet.")
+            }
+        }
+    }
 
     /** Pile de navigation. */
     val nav = Navigator()

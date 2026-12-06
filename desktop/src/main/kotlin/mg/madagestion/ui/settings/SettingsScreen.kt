@@ -37,6 +37,7 @@ import mg.madagestion.ui.components.PrimaryButton
 import mg.madagestion.ui.components.SecondaryButton
 import mg.madagestion.ui.components.SectionTitle
 import mg.madagestion.ui.components.SurfaceCard
+import mg.madagestion.ui.components.UpdateCard
 import mg.madagestion.ui.format.FileDialogs
 import mg.madagestion.ui.format.parseDecimal
 import mg.madagestion.ui.navigation.Screen
@@ -49,6 +50,7 @@ fun SettingsScreen(vm: AppViewModel) {
     val accounts by vm.accounts.collectAsState()
     val mappings by vm.mappings.collectAsState()
     val audit by vm.audit.collectAsState()
+    val update by vm.updateInfo.collectAsState()
 
     var name by remember { mutableStateOf("") }
     var nif by remember { mutableStateOf("") }
@@ -202,6 +204,14 @@ fun SettingsScreen(vm: AppViewModel) {
                 if (problem != null) vm.messages.tryEmit(problem) else pendingRestore = file
             }
         }, Modifier.fillMaxWidth())
+
+        SectionTitle("Mises à jour")
+        Text(
+            "Version installée : ${AppInfo.VERSION}. La vérification consulte la page des versions sur GitHub (Internet nécessaire).",
+            color = Muted, fontSize = 12.sp
+        )
+        update?.let { UpdateCard(it) }
+        SecondaryButton("Rechercher une mise à jour", { vm.checkForUpdate(true) })
 
         SectionTitle("Journal d'audit")
         SecondaryButton(if (showAudit) "Masquer le journal" else "Afficher les 50 dernières actions", { showAudit = !showAudit }, Modifier.fillMaxWidth())

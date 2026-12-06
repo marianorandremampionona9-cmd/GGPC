@@ -69,6 +69,7 @@ import mg.madagestion.ui.AppViewModel
 import mg.madagestion.ui.components.PrimaryButton
 import mg.madagestion.ui.components.SecondaryButton
 import mg.madagestion.ui.components.StatusPill
+import mg.madagestion.ui.components.UpdateCard
 import mg.madagestion.ui.components.SurfaceCard
 import mg.madagestion.ui.format.nameOf
 import mg.madagestion.ui.invoice.openAmounts
@@ -197,6 +198,8 @@ fun DashboardScreen(vm: AppViewModel) {
     val lateSuppliers = late(InvoiceKind.PURCHASE)
     val drafts = invoices.count { it.status == DocStatus.DRAFT }
     val s = stats
+    val update by vm.updateInfo.collectAsState()
+    LaunchedEffect(Unit) { vm.checkForUpdate(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 1000.dp
@@ -221,6 +224,8 @@ fun DashboardScreen(vm: AppViewModel) {
                         }
                     }
                 }
+
+                update?.let { UpdateCard(it) }
 
                 // Saisie rapide
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

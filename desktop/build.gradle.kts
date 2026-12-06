@@ -10,7 +10,7 @@ plugins {
 
 // Version du logiciel de bureau. Windows exige un premier chiffre >= 1 pour un installateur.
 // Garder la même valeur dans AppInfo.kt.
-val appVersion = "1.9.1"
+val appVersion = "1.9.2"
 
 group = "mg.madagestion"
 version = appVersion
@@ -39,6 +39,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.7.2")
     implementation("androidx.sqlite:sqlite-bundled:2.5.2")
     ksp("androidx.room:room-compiler:2.7.2")
+
+    // Lecture de la réponse GitHub (vérification de mise à jour)
+    implementation("org.json:json:20250107")
 
     testImplementation("junit:junit:4.13.2")
 }
