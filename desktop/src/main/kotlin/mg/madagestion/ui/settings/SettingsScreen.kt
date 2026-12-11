@@ -40,6 +40,9 @@ import mg.madagestion.ui.components.SurfaceCard
 import mg.madagestion.ui.components.UpdateCard
 import mg.madagestion.ui.format.FileDialogs
 import mg.madagestion.ui.format.parseDecimal
+import mg.madagestion.ui.license.licenseColor
+import mg.madagestion.ui.components.StatusPill
+import mg.madagestion.domain.license.LicenseText
 import mg.madagestion.ui.navigation.Screen
 import mg.madagestion.ui.theme.Muted
 import mg.madagestion.ui.theme.Navy
@@ -51,6 +54,7 @@ fun SettingsScreen(vm: AppViewModel) {
     val mappings by vm.mappings.collectAsState()
     val audit by vm.audit.collectAsState()
     val update by vm.updateInfo.collectAsState()
+    val license by vm.licenseStatus.collectAsState()
 
     var name by remember { mutableStateOf("") }
     var nif by remember { mutableStateOf("") }
@@ -204,6 +208,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 if (problem != null) vm.messages.tryEmit(problem) else pendingRestore = file
             }
         }, Modifier.fillMaxWidth())
+
+        SectionTitle("Licence")
+        StatusPill(LicenseText.title(license), licenseColor(license))
+        SecondaryButton("Gérer la licence et la clé produit", { vm.nav.push(Screen.Licence) }, Modifier.fillMaxWidth())
 
         SectionTitle("Mises à jour")
         Text(

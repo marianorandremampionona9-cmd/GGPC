@@ -6,6 +6,13 @@ Version PC de MadaGestion, l'application de gestion et de comptabilité pour pet
 
 ## Nouveautés
 
+### 1.9.4 : clé produit (licence)
+
+- **Essai gratuit de 30 jours**, puis **lecture seule** : les données restent consultables, exportables et sauvegardables, mais plus aucune écriture sans clé produit.
+- Écran **Paramètres > Licence** : code de l'ordinateur, saisie et activation de la clé. Un bandeau prévient quand l'essai ou la licence arrive à échéance.
+- Clé liée au **NIF de l'entreprise** (tous les ordinateurs de l'entreprise) ou à **un ordinateur**, au choix à chaque vente ; durées mensuel, semestriel, annuel ou à vie. Vérifiée **hors ligne** (signature Ed25519) : aucune connexion Internet requise. 15 jours de tolérance après l'expiration.
+- Outil du vendeur `desktop/tools/KeyGen.java` pour fabriquer les clés. Mode d'emploi : [LICENCES.md](LICENCES.md).
+
 ### 1.9.3 : clôture d'exercice
 
 Toutes les écritures sont passées dans le journal des opérations diverses (OD), sauf le report à nouveau (journal d'à-nouveaux). Elles sont identiques à celles de la version Android.
@@ -89,14 +96,15 @@ Windows 10 ou 11, 64 bits. Java est inclus dans l'installateur. Une connexion In
 
 Le projet est dans le dossier `desktop/` (Kotlin, Compose Multiplatform, Room, JDK 17, Gradle). Le workflow `.github/workflows/` lance les tests, construit l'installateur (WiX Toolset) et publie l'artefact.
 
-- **Tests** : `gradle test` dans `desktop/`. Les tests couvrent notamment le calcul de clôture et la comparaison des versions.
-- **Pour une release** : créez un tag `desktop-v<version>` (par exemple `desktop-v1.9.3`). La Release contient l'installateur `.exe` ou `.msi` : c'est elle que la vérification des mises à jour interroge.
+- **Tests** : `gradle test` dans `desktop/`. Les tests couvrent notamment le calcul de clôture, la comparaison des versions et les licences. Le test `LicenseConfigTest` échoue tant que la clé publique de licence n'est pas renseignée dans `LicensePublicKey.kt` (voir [LICENCES.md](LICENCES.md)).
+- **Pour une release** : créez un tag `desktop-v<version>` (par exemple `desktop-v1.9.4`). La Release contient l'installateur `.exe` ou `.msi` : c'est elle que la vérification des mises à jour interroge.
 - **À chaque version** : augmentez `appVersion` dans `desktop/build.gradle.kts` et `VERSION` dans `AppInfo.kt` (mêmes valeurs), et ne changez jamais l'`upgradeUuid`, afin que l'installateur remplace l'ancienne version.
 - **Statistiques** : ajoutez le secret GitHub `GA_API_SECRET` (clé d'API Measurement Protocol). Sans ce secret, le build réussit et les statistiques sont simplement désactivées.
 - **Code partagé avec Android** : les règles comptables (`domain/`) sont identiques. Seul l'accès aux transactions diffère (`mg.madagestion.data.withTransaction` à la place de celui de Room). Une règle modifiée d'un côté doit l'être de l'autre.
 
 ## Limites connues
 
+- Licence : la protection vise le client honnête, pas un pirate déterminé (voir LICENCES.md). Une clé liée à un ordinateur demande une nouvelle clé en cas de changement de PC ; une clé liée au NIF demande que le NIF de l'entreprise reste le même.
 - Version en test : des erreurs d'affichage restent possibles.
 - Pas encore de remise à zéro dans l'application : pour repartir de zéro, fermez le logiciel et supprimez `%APPDATA%\MadaGestion\madagestion.db`.
 - Installateur non signé.

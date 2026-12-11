@@ -46,6 +46,7 @@ private val digitKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, 
 fun main() {
     mg.madagestion.data.StartupLog.installHandler()
     mg.madagestion.data.StartupLog.write("Démarrage ${AppInfo.VERSION}")
+    mg.madagestion.domain.license.LicenseManager.install()
     // Pas encore de base = premier lancement : on propose de reprendre une sauvegarde avant de créer quoi que ce soit.
     val firstRun = !AppDatabase.defaultFile().exists()
 

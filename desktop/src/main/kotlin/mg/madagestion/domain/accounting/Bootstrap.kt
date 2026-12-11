@@ -1,6 +1,6 @@
 package mg.madagestion.domain.accounting
 
-import mg.madagestion.data.withTransaction
+import mg.madagestion.data.withTransactionUnchecked
 import java.time.LocalDate
 import mg.madagestion.core.newId
 import mg.madagestion.data.AppDatabase
@@ -17,7 +17,7 @@ import mg.madagestion.data.model.Journal
 class Bootstrap(private val db: AppDatabase, private val accounting: Accounting) {
 
     suspend fun ensure() {
-        db.withTransaction {
+        db.withTransactionUnchecked {
             val company = db.companyDao().firstOnce()
             if (company == null) create() else completeMappings(company.id)
         }

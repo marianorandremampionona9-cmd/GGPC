@@ -53,6 +53,9 @@ import mg.madagestion.domain.payment.PaymentService
 import mg.madagestion.domain.report.FinancialWorkbook
 import mg.madagestion.domain.report.Reports
 import mg.madagestion.domain.stock.StockService
+import mg.madagestion.domain.license.ActivationResult
+import mg.madagestion.domain.license.LicenseManager
+import mg.madagestion.domain.license.LicenseStatus
 import mg.madagestion.domain.update.UpdateChecker
 import mg.madagestion.domain.update.UpdateInfo
 import mg.madagestion.ui.navigation.Navigator
@@ -87,6 +90,22 @@ class AppViewModel(val db: AppDatabase) {
     /** Affiche un message dans la barre d'information (affichage seulement). */
     fun toast(text: String) { messages.tryEmit(text) }
 
+    /** État de la licence : essai, clé active, ou lecture seule. */
+    val licenseStatus = kotlinx.coroutines.flow.MutableStateFlow<LicenseStatus>(LicenseManager.service.status)
+
+    /** Recalcule l'état (changement de jour, essai ou clé arrivant à échéance). */
+    fun refreshLicense() {
+        LicenseManager.service.refresh()
+        licenseStatus.value = LicenseManager.service.status
+    }
+
+    /** Active une clé produit saisie par l'utilisateur. */
+    fun activateLicense(text: String): ActivationResult {
+        val result = LicenseManager.service.activate(text)
+        licenseStatus.value = LicenseManager.service.status
+        return result
+    }
+
     /** Version plus récente disponible sur GitHub, ou null. */
     val updateInfo = kotlinx.coroutines.flow.MutableStateFlow<UpdateInfo?>(UpdateChecker.cached())
 
@@ -111,6 +130,16 @@ class AppViewModel(val db: AppDatabase) {
 
     val company: StateFlow<Company?> =
         db.companyDao().first().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        // Une clé produit peut être liée au NIF de l'entreprise : on le transmet à la licence dès qu'il est connu ou modifié.
+        viewModelScope.launch {
+            company.filterNotNull().map { it.nif }.distinctUntilChanged().collect { nif ->
+                LicenseManager.service.setCompanyNif(nif)
+                licenseStatus.value = LicenseManager.service.status
+            }
+        }
+    }
 
     private val companyIds: Flow<String> = company.filterNotNull().map { it.id }.distinctUntilChanged()
 

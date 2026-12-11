@@ -33,4 +33,5 @@ sealed interface Screen {
     data object Rapports : Screen
     data object Controles : Screen
     data object Reglages : Screen
+    data object Licence : Screen
 }

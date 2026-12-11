@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,8 @@ import mg.madagestion.ui.closing.InventoryScreen
 import mg.madagestion.ui.closing.RegularizationScreen
 import mg.madagestion.ui.control.ControlsScreen
 import mg.madagestion.ui.dashboard.DashboardScreen
+import mg.madagestion.ui.license.LicenseBanner
+import mg.madagestion.ui.license.LicenseScreen
 import mg.madagestion.ui.navigation.Screen
 import mg.madagestion.ui.invoice.InvoiceDetailScreen
 import mg.madagestion.ui.invoice.InvoiceEditScreen
@@ -72,6 +75,14 @@ fun MadaGestionApp(vm: AppViewModel) {
         }
     }
 
+    // La date change, l'essai ou la clé arrive à échéance : l'état est recalculé toutes les heures.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(3_600_000)
+            vm.refreshLicense()
+        }
+    }
+
     var menuExpanded by remember { mutableStateOf(true) }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Teal, background = Canvas)) {
@@ -94,10 +105,13 @@ fun MadaGestionApp(vm: AppViewModel) {
                 // Sur ordinateur, le menu reste visible à gauche en permanence (repliable en icônes).
                 SideMenu(nav, menuExpanded) { menuExpanded = !menuExpanded }
                 // Le contenu occupe toute la largeur disponible.
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    val screen = nav.current
-                    // La clé évite de mélanger les états de deux écrans.
-                    key(screen) { ScreenHost(vm, screen) }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    LicenseBanner(vm)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        val screen = nav.current
+                        // La clé évite de mélanger les états de deux écrans.
+                        key(screen) { ScreenHost(vm, screen) }
+                    }
                 }
             }
         }
@@ -109,6 +123,7 @@ private fun ScreenHost(vm: AppViewModel, screen: Screen) {
     when (screen) {
         Screen.Home -> DashboardScreen(vm)
         Screen.Reglages -> SettingsScreen(vm)
+        Screen.Licence -> LicenseScreen(vm)
 
         is Screen.Factures -> InvoiceListScreen(vm, screen.sale)
         is Screen.FactureEdit -> InvoiceEditScreen(vm, screen.id, screen.kind)
